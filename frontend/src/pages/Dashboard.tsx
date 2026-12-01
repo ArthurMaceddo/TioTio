@@ -3,6 +3,17 @@ import { Link } from 'react-router-dom';
 import { apiFetch } from '../services/api';
 import { DashboardData } from '../types';
 import { formatCurrencyBrl } from '../utils/formatters';
+import {
+  IconBell,
+  IconChevronRight,
+  IconClock,
+  IconGauge,
+  IconRoute,
+  IconSchool,
+  IconTrendingUp,
+  IconUsers,
+  IconWallet,
+} from '../components/Icons';
 
 type DashboardTab = 'operacional' | 'financeiro';
 
@@ -39,7 +50,7 @@ export const Dashboard: React.FC = () => {
   }, []);
 
   if (erro) return <div className="alert-error">{erro}</div>;
-  if (!dados) return <p>Carregando painel...</p>;
+  if (!dados) return <p style={{ color: 'var(--text-muted)' }}>Carregando painel...</p>;
 
   const primeiroNome = dados.motorista.nome.split(' ')[0];
   const vanAtiva = dados.vans.find((v) => v.id === vanSelecionadaId) || dados.vans[0];
@@ -80,51 +91,54 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div>
-      {/* Cabeçalho com Toggle Operacional | Financeiro */}
-      <div className="page-header">
+      {/* Cabeçalho limpo com data integrada ao subtítulo e sino de notificações */}
+      <div className="page-header dashboard-header">
         <div>
           <h1 className="page-title">Olá, {primeiroNome}!</h1>
           <p className="page-subtitle">
+            {dataHojeFormatada} •{' '}
             {abaAtiva === 'operacional'
-              ? 'Visão operacional de veículos, rotas, alunos e manutenção.'
-              : 'Visão financeira de receitas, pendências, despesas e custos fixos.'}
+              ? 'Resumo da sua operação'
+              : 'Resumo financeiro do mês'}
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div className="segmented-toggle" role="tablist" aria-label="Modo do painel">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={abaAtiva === 'operacional'}
-              className={`segmented-toggle-btn ${abaAtiva === 'operacional' ? 'active' : ''}`}
-              onClick={() => setAbaAtiva('operacional')}
-            >
-              Operacional
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={abaAtiva === 'financeiro'}
-              className={`segmented-toggle-btn ${abaAtiva === 'financeiro' ? 'active-finance' : ''}`}
-              onClick={() => setAbaAtiva('financeiro')}
-            >
-              Financeiro
-            </button>
-          </div>
+        <Link
+          to="/notificacoes"
+          className="notification-bell-btn"
+          aria-label="Notificações"
+          title="Notificações"
+        >
+          <IconBell size={19} />
+          {dados.notificacoesNaoLidasCount > 0 && (
+            <span className="notification-bell-badge">
+              {dados.notificacoesNaoLidasCount}
+            </span>
+          )}
+        </Link>
+      </div>
 
-          <div className="card" style={{ padding: '8px 14px', fontSize: 13, fontWeight: 500 }}>
-            {dataHojeFormatada}
-          </div>
-
-          <Link to="/notificacoes" className="card" style={{ padding: '8px 12px', position: 'relative' }}>
-            Alertas
-            {dados.notificacoesNaoLidasCount > 0 && (
-              <span className="badge badge-amber" style={{ marginLeft: 6 }}>
-                {dados.notificacoesNaoLidasCount}
-              </span>
-            )}
-          </Link>
+      {/* Seletor de Visão alinhado à esquerda logo abaixo da saudação */}
+      <div className="dashboard-toolbar">
+        <div className="segmented-toggle" role="tablist" aria-label="Modo do painel">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={abaAtiva === 'operacional'}
+            className={`segmented-toggle-btn ${abaAtiva === 'operacional' ? 'active' : ''}`}
+            onClick={() => setAbaAtiva('operacional')}
+          >
+            Operacional
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={abaAtiva === 'financeiro'}
+            className={`segmented-toggle-btn ${abaAtiva === 'financeiro' ? 'active-finance' : ''}`}
+            onClick={() => setAbaAtiva('financeiro')}
+          >
+            Financeiro
+          </button>
         </div>
       </div>
 
@@ -132,36 +146,50 @@ export const Dashboard: React.FC = () => {
         <>
           {/* 4 Cards KPI Operacionais */}
           <div className="grid-4" style={{ marginBottom: 20 }}>
-            <div className="card">
-              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Alunos transportados</div>
-              <div style={{ fontSize: 30, fontWeight: 700, margin: '6px 0' }}>
-                {dados.kpis.alunosTransportados}
+            <div className="card kpi-card">
+              <div className="kpi-header">
+                <span className="kpi-label">Alunos transportados</span>
+                <span className="kpi-icon kpi-icon-blue">
+                  <IconUsers size={17} />
+                </span>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Alunos ativos cadastrados</div>
+              <div className="kpi-value">{dados.kpis.alunosTransportados}</div>
+              <div className="kpi-meta">Alunos ativos cadastrados</div>
             </div>
 
-            <div className="card">
-              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Escolas atendidas</div>
-              <div style={{ fontSize: 30, fontWeight: 700, margin: '6px 0' }}>
-                {dados.kpis.escolasAtendidas}
+            <div className="card kpi-card">
+              <div className="kpi-header">
+                <span className="kpi-label">Escolas atendidas</span>
+                <span className="kpi-icon kpi-icon-blue">
+                  <IconSchool size={17} />
+                </span>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Na sua operação</div>
+              <div className="kpi-value">{dados.kpis.escolasAtendidas}</div>
+              <div className="kpi-meta">Na sua operação</div>
             </div>
 
-            <div className="card">
-              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Rotas ativas</div>
-              <div style={{ fontSize: 30, fontWeight: 700, margin: '6px 0' }}>
-                {dados.kpis.rotasAtivas}
+            <div className="card kpi-card">
+              <div className="kpi-header">
+                <span className="kpi-label">Rotas ativas</span>
+                <span className="kpi-icon kpi-icon-amber">
+                  <IconRoute size={17} />
+                </span>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Trajetos configurados</div>
+              <div className="kpi-value">{dados.kpis.rotasAtivas}</div>
+              <div className="kpi-meta">Trajetos configurados</div>
             </div>
 
-            <div className="card">
-              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Ocupação da frota</div>
-              <div style={{ fontSize: 28, fontWeight: 700, margin: '6px 0' }}>
+            <div className="card kpi-card">
+              <div className="kpi-header">
+                <span className="kpi-label">Ocupação da frota</span>
+                <span className={`kpi-icon ${percentualOcupacao >= 90 ? 'kpi-icon-amber' : 'kpi-icon-green'}`}>
+                  <IconGauge size={17} />
+                </span>
+              </div>
+              <div className="kpi-value">
                 {dados.kpis.alunosAlocadosFrota} / {dados.kpis.capacidadeTotalFrota}
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              <div className="kpi-meta tabular-nums">
                 {dados.kpis.capacidadeTotalFrota > 0
                   ? `${percentualOcupacao}% dos assentos ocupados`
                   : 'Nenhum veículo cadastrado'}
@@ -201,15 +229,15 @@ export const Dashboard: React.FC = () => {
                       <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
                         <div>
                           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Ano</div>
-                          <div style={{ fontWeight: 700 }}>{vanAtiva.ano}</div>
+                          <div className="tabular-nums" style={{ fontWeight: 700 }}>{vanAtiva.ano}</div>
                         </div>
                         <div>
                           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Capacidade</div>
-                          <div style={{ fontWeight: 700 }}>{vanAtiva.quantidadeLugares} lugares</div>
+                          <div className="tabular-nums" style={{ fontWeight: 700 }}>{vanAtiva.quantidadeLugares} lugares</div>
                         </div>
                         <div>
                           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Quilometragem</div>
-                          <div style={{ fontWeight: 700 }}>
+                          <div className="tabular-nums" style={{ fontWeight: 700 }}>
                             {vanAtiva.kmAtual.toLocaleString('pt-BR')} km{' '}
                             <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--text-muted)' }}>
                               em {formatarData(vanAtiva.dataAtualizacaoKm)}
@@ -218,6 +246,7 @@ export const Dashboard: React.FC = () => {
                         </div>
                       </div>
                       <span
+                        className="tabular-nums"
                         style={{
                           background: 'var(--bright-snow)',
                           border: '1px solid var(--border)',
@@ -232,7 +261,7 @@ export const Dashboard: React.FC = () => {
                     </div>
 
                     <div className="alert-info">
-                      <span>
+                      <span className="tabular-nums">
                         Próxima troca de óleo prevista aos <strong>{vanAtiva.kmProximaTrocaOleo.toLocaleString('pt-BR')} km</strong> (restam{' '}
                         {Math.max(0, vanAtiva.kmProximaTrocaOleo - vanAtiva.kmAtual).toLocaleString('pt-BR')} km).
                       </span>
@@ -258,14 +287,14 @@ export const Dashboard: React.FC = () => {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
                           <div style={{ fontWeight: 600, fontSize: 14 }}>Troca de óleo</div>
-                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                          <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                             Última: {formatarData(vanAtiva.dataUltimaTrocaOleo)}
                           </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontWeight: 700, fontSize: 13 }}>{vanAtiva.kmProximaTrocaOleo.toLocaleString('pt-BR')} km</div>
-                          <span style={{ fontSize: 11, color: vanAtiva.kmProximaTrocaOleo - vanAtiva.kmAtual <= 1500 ? '#D97706' : 'var(--green-text)', fontWeight: 600 }}>
-                            {vanAtiva.kmProximaTrocaOleo - vanAtiva.kmAtual <= 1500 ? '• Em breve' : 'Em dia'}
+                          <div className="tabular-nums" style={{ fontWeight: 700, fontSize: 13 }}>{vanAtiva.kmProximaTrocaOleo.toLocaleString('pt-BR')} km</div>
+                          <span style={{ fontSize: 11, color: vanAtiva.kmProximaTrocaOleo - vanAtiva.kmAtual <= 1500 ? 'var(--amber-text)' : 'var(--green-text)', fontWeight: 600 }}>
+                            {vanAtiva.kmProximaTrocaOleo - vanAtiva.kmAtual <= 1500 ? 'Em breve' : 'Em dia'}
                           </span>
                         </div>
                       </div>
@@ -276,7 +305,7 @@ export const Dashboard: React.FC = () => {
                           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Situação: {vanAtiva.situacaoLicenciamento}</div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontWeight: 600, fontSize: 13 }}>{formatarData(vanAtiva.dataVencimentoLicenciamento)}</div>
+                          <div className="tabular-nums" style={{ fontWeight: 600, fontSize: 13 }}>{formatarData(vanAtiva.dataVencimentoLicenciamento)}</div>
                           <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{vanAtiva.situacaoLicenciamento}</span>
                         </div>
                       </div>
@@ -284,12 +313,12 @@ export const Dashboard: React.FC = () => {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div>
                           <div style={{ fontWeight: 600, fontSize: 14 }}>Vistoria</div>
-                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                          <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                             Realizada em {formatarData(vanAtiva.dataUltimaVistoria)}
                           </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontWeight: 700, fontSize: 13 }}>{formatarData(vanAtiva.dataProximaVistoria)}</div>
+                          <div className="tabular-nums" style={{ fontWeight: 700, fontSize: 13 }}>{formatarData(vanAtiva.dataProximaVistoria)}</div>
                         </div>
                       </div>
                     </>
@@ -301,16 +330,17 @@ export const Dashboard: React.FC = () => {
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Habilitação do motorista</div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontWeight: 700, fontSize: 13 }}>{formatarData(dados.motorista.cnhValidade)}</div>
+                      <div className="tabular-nums" style={{ fontWeight: 700, fontSize: 13 }}>{formatarData(dados.motorista.cnhValidade)}</div>
                       {diasCnh !== null && (
                         <span
+                          className="tabular-nums"
                           style={{
                             fontSize: 11,
                             fontWeight: 600,
-                            color: diasCnh < 0 ? 'var(--red-text)' : diasCnh <= 30 ? '#D97706' : 'var(--green-text)',
+                            color: diasCnh < 0 ? 'var(--red-text)' : diasCnh <= 30 ? 'var(--amber-text)' : 'var(--green-text)',
                           }}
                         >
-                          {diasCnh < 0 ? '• Vencida' : diasCnh <= 30 ? `• Vence em ${diasCnh}d` : 'Em dia'}
+                          {diasCnh < 0 ? 'Vencida' : diasCnh <= 30 ? `Vence em ${diasCnh}d` : 'Em dia'}
                         </span>
                       )}
                     </div>
@@ -346,11 +376,13 @@ export const Dashboard: React.FC = () => {
                           border: '1px solid var(--border)',
                           borderRadius: 'var(--radius-md)',
                           color: 'var(--prussian-blue)',
+                          gap: 8,
                         }}
                       >
                         <span style={{ fontWeight: 600, fontSize: 14 }}>{r.nome}</span>
-                        <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                          {r.alunosCount} / {r.capacidadeVan} alunos ›
+                        <span className="tabular-nums" style={{ fontSize: 13, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <span>Pico {r.ocupacaoPico ?? r.alunosCount}/{r.capacidadeVan} • {r.alunosCount} alunos</span>
+                          <IconChevronRight size={15} />
                         </span>
                       </Link>
                     ))}
@@ -375,7 +407,7 @@ export const Dashboard: React.FC = () => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {alertasOperacionais.map((n) => (
                       <div key={n.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13 }}>
-                        <span style={{ color: 'var(--golden-amber)', fontWeight: 700 }}>●</span>
+                        <span className="status-dot" style={{ background: 'var(--golden-amber)' }} />
                         <span>{n.mensagem}</span>
                       </div>
                     ))}
@@ -389,45 +421,59 @@ export const Dashboard: React.FC = () => {
         <>
           {/* 4 Cards KPI Financeiros */}
           <div className="grid-4" style={{ marginBottom: 20 }}>
-            <div className="card">
-              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Receita recebida (mês)</div>
-              <div style={{ fontSize: 28, fontWeight: 700, margin: '6px 0', color: 'var(--green-text)' }}>
+            <div className="card kpi-card">
+              <div className="kpi-header">
+                <span className="kpi-label">Receita recebida (mês)</span>
+                <span className="kpi-icon kpi-icon-green">
+                  <IconTrendingUp size={17} />
+                </span>
+              </div>
+              <div className="kpi-value" style={{ color: 'var(--green-text)' }}>
                 {formatCurrencyBrl(dados.financeiro.receitaRecebidaMes)}
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Parcelas pagas no mês</div>
+              <div className="kpi-meta">Parcelas pagas no mês</div>
             </div>
 
-            <div className="card">
-              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>A receber / Pendente (mês)</div>
-              <div style={{ fontSize: 28, fontWeight: 700, margin: '6px 0', color: '#B45309' }}>
+            <div className="card kpi-card">
+              <div className="kpi-header">
+                <span className="kpi-label">A receber / Pendente (mês)</span>
+                <span className="kpi-icon kpi-icon-amber">
+                  <IconClock size={17} />
+                </span>
+              </div>
+              <div className="kpi-value" style={{ color: 'var(--amber-text)' }}>
                 {formatCurrencyBrl(dados.financeiro.receitaPendenteMes)}
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Pendente ou em atraso</div>
+              <div className="kpi-meta">Pendente ou em atraso</div>
             </div>
 
-            <div className="card">
-              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Gastos no mês</div>
-              <div style={{ fontSize: 28, fontWeight: 700, margin: '6px 0' }}>
+            <div className="card kpi-card">
+              <div className="kpi-header">
+                <span className="kpi-label">Gastos no mês</span>
+                <span className="kpi-icon kpi-icon-blue">
+                  <IconWallet size={17} />
+                </span>
+              </div>
+              <div className="kpi-value">
                 {formatCurrencyBrl(dados.financeiro.gastosNoMes)}
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Combustível e manutenção</div>
+              <div className="kpi-meta">Combustível e manutenção</div>
             </div>
 
-            <div className="card">
-              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Saldo líquido (mês)</div>
+            <div className="card kpi-card">
+              <div className="kpi-header">
+                <span className="kpi-label">Saldo líquido (mês)</span>
+                <span className={`kpi-icon ${saldoPositivo ? 'kpi-icon-green' : 'kpi-icon-red'}`}>
+                  <IconTrendingUp size={17} />
+                </span>
+              </div>
               <div
-                style={{
-                  fontSize: 28,
-                  fontWeight: 700,
-                  margin: '6px 0',
-                  color: saldoPositivo ? 'var(--green-text)' : 'var(--red-text)',
-                }}
+                className="kpi-value"
+                style={{ color: saldoPositivo ? 'var(--green-text)' : 'var(--red-text)' }}
               >
                 {formatCurrencyBrl(dados.financeiro.saldoLiquidoMes)}
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                Receita recebida − gastos no mês
-              </div>
+              <div className="kpi-meta">Receita recebida − gastos no mês</div>
             </div>
           </div>
 
@@ -460,8 +506,8 @@ export const Dashboard: React.FC = () => {
                     const y = 170 - fator * 140;
                     return (
                       <g key={idx}>
-                        <line x1="40" y1={y} x2="520" y2={y} stroke="#E2E8F0" strokeWidth="1" />
-                        <text x="0" y={y + 4} fontSize="10" fill="#64748B">
+                        <line x1="40" y1={y} x2="520" y2={y} stroke="var(--border)" strokeWidth="1" />
+                        <text x="0" y={y + 4} fontSize="10" fill="var(--text-muted)">
                           {Math.round(maxDespesa * fator)}
                         </text>
                       </g>
@@ -476,7 +522,7 @@ export const Dashboard: React.FC = () => {
                     return (
                       <g key={item.mes}>
                         {item.atual && (
-                          <rect x={xBase - 8} y="20" width="54" height="175" rx="8" fill="#EFF6FF" />
+                          <rect x={xBase - 8} y="20" width="54" height="175" rx="8" fill="var(--blue-soft)" />
                         )}
                         <rect
                           x={xBase}
@@ -484,7 +530,7 @@ export const Dashboard: React.FC = () => {
                           width="16"
                           height={Math.max(2, hComb)}
                           rx="4"
-                          fill="#2563EB"
+                          fill="var(--royal-blue)"
                         />
                         <rect
                           x={xBase + 20}
@@ -492,7 +538,7 @@ export const Dashboard: React.FC = () => {
                           width="16"
                           height={Math.max(2, hMan)}
                           rx="4"
-                          fill="#FBBF24"
+                          fill="var(--golden-amber)"
                         />
                         <text
                           x={xBase + 18}
@@ -500,7 +546,7 @@ export const Dashboard: React.FC = () => {
                           textAnchor="middle"
                           fontSize="11"
                           fontWeight={item.atual ? '700' : '400'}
-                          fill={item.atual ? '#2563EB' : '#64748B'}
+                          fill={item.atual ? 'var(--blue-text)' : 'var(--text-muted)'}
                         >
                           {item.mes}
                         </text>
@@ -510,7 +556,7 @@ export const Dashboard: React.FC = () => {
                 </svg>
 
                 {mesAtualSerie && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)', marginTop: 10 }}>
+                  <div className="tabular-nums" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)', marginTop: 10, flexWrap: 'wrap', gap: 6 }}>
                     <span>
                       {mesAtualSerie.mes}: combustível {formatCurrencyBrl(mesAtualSerie.combustivel)} + manutenção{' '}
                       {formatCurrencyBrl(mesAtualSerie.manutencao)}
@@ -551,7 +597,7 @@ export const Dashboard: React.FC = () => {
                           Situação: {vanAtiva.ipvaIsento ? 'Isento' : vanAtiva.situacaoIpva}
                         </div>
                       </div>
-                      <strong style={{ fontSize: 14 }}>
+                      <strong className="tabular-nums" style={{ fontSize: 14 }}>
                         {vanAtiva.ipvaIsento ? 'Isento (R$ 0,00)' : formatCurrencyBrl(valorIpvaVan)}
                       </strong>
                     </div>
@@ -563,7 +609,7 @@ export const Dashboard: React.FC = () => {
                           Situação: {vanAtiva.situacaoLicenciamento}
                         </div>
                       </div>
-                      <strong style={{ fontSize: 14 }}>{formatCurrencyBrl(valorLicenciamentoVan)}</strong>
+                      <strong className="tabular-nums" style={{ fontSize: 14 }}>{formatCurrencyBrl(valorLicenciamentoVan)}</strong>
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -573,7 +619,7 @@ export const Dashboard: React.FC = () => {
                           Valor unitário informado no veículo
                         </div>
                       </div>
-                      <strong style={{ fontSize: 14 }}>{formatCurrencyBrl(valorVistoriaVan)}</strong>
+                      <strong className="tabular-nums" style={{ fontSize: 14 }}>{formatCurrencyBrl(valorVistoriaVan)}</strong>
                     </div>
 
                     <div
@@ -589,14 +635,14 @@ export const Dashboard: React.FC = () => {
                       }}
                     >
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--oxford-navy)' }}>
+                        <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--prussian-blue)' }}>
                           Reserva mensal estimada
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                           {vanAtiva.modelo} ({vanAtiva.placa})
                         </div>
                       </div>
-                      <strong style={{ fontSize: 17, color: 'var(--royal-blue)' }}>
+                      <strong className="tabular-nums" style={{ fontSize: 17, color: 'var(--blue-text)' }}>
                         {formatCurrencyBrl(reservaMensalEstimada)}/mês
                       </strong>
                     </div>
@@ -646,7 +692,7 @@ export const Dashboard: React.FC = () => {
                         <div>
                           <div style={{ fontWeight: 600, fontSize: 14 }}>
                             {p.aluno.nome}{' '}
-                            <span style={{ fontWeight: 400, fontSize: 12, color: 'var(--text-muted)' }}>
+                            <span className="tabular-nums" style={{ fontWeight: 400, fontSize: 12, color: 'var(--text-muted)' }}>
                               ({p.mesReferencia})
                             </span>
                           </div>
@@ -655,9 +701,9 @@ export const Dashboard: React.FC = () => {
                           </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontWeight: 700, fontSize: 13 }}>{formatCurrencyBrl(p.valor)}</div>
+                          <div className="tabular-nums" style={{ fontWeight: 700, fontSize: 13 }}>{formatCurrencyBrl(p.valor)}</div>
                           <span className={`badge ${p.status === 'atrasado' ? 'badge-red' : 'badge-amber'}`}>
-                            {p.status}
+                            {p.status === 'atrasado' ? 'Atrasado' : 'Pendente'}
                           </span>
                         </div>
                       </Link>
@@ -682,7 +728,10 @@ export const Dashboard: React.FC = () => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {alertasFinanceiros.map((n) => (
                       <div key={n.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13 }}>
-                        <span style={{ color: n.tipo === 'contrato' ? 'var(--royal-blue)' : 'var(--golden-amber)', fontWeight: 700 }}>●</span>
+                        <span
+                          className="status-dot"
+                          style={{ background: n.tipo === 'contrato' ? 'var(--royal-blue)' : 'var(--golden-amber)' }}
+                        />
                         <span>{n.mensagem}</span>
                       </div>
                     ))}

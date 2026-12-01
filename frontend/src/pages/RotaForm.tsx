@@ -6,10 +6,12 @@ import { Van } from '../types';
 export const RotaForm: React.FC = () => {
   const navigate = useNavigate();
   const [vans, setVans] = useState<Van[]>([]);
+  const [nomeManual, setNomeManual] = useState(false);
   const [formRota, setFormRota] = useState({
     vanId: '',
     nome: 'Manhã – Ida',
     turno: 'Manhã',
+    sentido: 'Ida',
     kmEstimado: '',
   });
   const [erro, setErro] = useState('');
@@ -25,6 +27,22 @@ export const RotaForm: React.FC = () => {
       })
       .catch((err: any) => setErro(err?.message || 'Erro ao carregar veículos.'));
   }, []);
+
+  function handleTurnoChange(turno: string) {
+    setFormRota((prev) => ({
+      ...prev,
+      turno,
+      nome: nomeManual ? prev.nome : `${turno} – ${prev.sentido}`,
+    }));
+  }
+
+  function handleSentidoChange(sentido: string) {
+    setFormRota((prev) => ({
+      ...prev,
+      sentido,
+      nome: nomeManual ? prev.nome : `${prev.turno} – ${sentido}`,
+    }));
+  }
 
   async function handleCriarRota(e: React.FormEvent) {
     e.preventDefault();
@@ -56,14 +74,17 @@ export const RotaForm: React.FC = () => {
       <form className="card" onSubmit={handleCriarRota}>
         <h3 style={{ fontSize: 16, marginBottom: 14 }}>Dados da rota</h3>
 
-        <div className="grid-2" style={{ marginBottom: 12 }}>
+        <div className="grid-3" style={{ marginBottom: 12 }}>
           <div className="form-group">
             <label className="form-label">Nome da rota</label>
             <input
               className="input-plain"
               placeholder="Ex.: Manhã – Ida"
               value={formRota.nome}
-              onChange={(e) => setFormRota({ ...formRota, nome: e.target.value })}
+              onChange={(e) => {
+                setNomeManual(true);
+                setFormRota({ ...formRota, nome: e.target.value });
+              }}
               required
             />
           </div>
@@ -73,11 +94,23 @@ export const RotaForm: React.FC = () => {
             <select
               className="input-plain"
               value={formRota.turno}
-              onChange={(e) => setFormRota({ ...formRota, turno: e.target.value })}
+              onChange={(e) => handleTurnoChange(e.target.value)}
             >
               <option value="Manhã">Manhã</option>
               <option value="Tarde">Tarde</option>
               <option value="Noite">Noite</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Sentido</label>
+            <select
+              className="input-plain"
+              value={formRota.sentido}
+              onChange={(e) => handleSentidoChange(e.target.value)}
+            >
+              <option value="Ida">Ida — Casa → Escola</option>
+              <option value="Volta">Volta — Escola → Casa</option>
             </select>
           </div>
         </div>
@@ -93,7 +126,9 @@ export const RotaForm: React.FC = () => {
             >
               <option value="">Selecione o veículo</option>
               {vans.map((v) => (
-                <option key={v.id} value={v.id}>{v.modelo} ({v.placa})</option>
+                <option key={v.id} value={v.id}>
+                  {v.modelo} ({v.placa} • {v.quantidadeLugares} lugares)
+                </option>
               ))}
             </select>
           </div>

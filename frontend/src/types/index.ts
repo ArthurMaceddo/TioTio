@@ -85,14 +85,39 @@ export interface AlunoRota {
   aluno: Aluno;
 }
 
+export type ParadaTipo =
+  | 'embarque_aluno'
+  | 'desembarque_escola'
+  | 'embarque_escola'
+  | 'desembarque_aluno';
+
+export interface ParadaRota {
+  id: number;
+  rotaId: number;
+  ordem: number;
+  tipo: ParadaTipo | string;
+  alunoId?: number | null;
+  escolaId?: number | null;
+  horarioEstimado: string;
+  endereco: string;
+  aluno?: Aluno | null;
+  escola?: Escola | null;
+  ocupacaoAposParada: number;
+  alunosMovimentados: number;
+}
+
 export interface Rota {
   id: number;
   vanId: number;
   nome: string;
   turno: string;
+  sentido: 'Ida' | 'Volta' | string;
   kmEstimado: number;
   van: Van;
   alunos: AlunoRota[];
+  paradas: ParadaRota[];
+  ocupacaoPico: number;
+  totalAlunosUnicos: number;
 }
 
 export interface Pagamento {
@@ -190,7 +215,9 @@ export interface DashboardData {
     id: number;
     nome: string;
     turno: string;
+    sentido?: string;
     alunosCount: number;
+    ocupacaoPico?: number;
     capacidadeVan: number;
   }>;
 }

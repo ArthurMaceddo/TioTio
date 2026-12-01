@@ -76,8 +76,9 @@ model Escola {
   horarioSaida    String   @map("horario_saida")
   turnosAtendidos String[] @map("turnos_atendidos")
 
-  motorista Motorista @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
+  motorista Motorista    @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
   alunos    Aluno[]
+  paradas   ParadaRota[]
 
   @@map("escolas")
 }
@@ -95,6 +96,7 @@ model Aluno {
   escola       Escola             @relation(fields: [escolaId], references: [id], onDelete: Restrict)
   responsaveis AlunoResponsavel[]
   rotas        AlunoRota[]
+  paradas      ParadaRota[]
   contratos    Contrato[]
 
   @@map("alunos")
@@ -134,14 +136,33 @@ model Rota {
   vanId       Int    @map("van_id")
   nome        String
   turno       String
+  sentido     String @default("Ida")
   kmEstimado  Float  @map("km_estimado")
 
-  motorista Motorista   @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
-  van       Van         @relation(fields: [vanId], references: [id], onDelete: Restrict)
+  motorista Motorista    @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
+  van       Van          @relation(fields: [vanId], references: [id], onDelete: Restrict)
   alunos    AlunoRota[]
+  paradas   ParadaRota[]
   contratos Contrato[]
 
   @@map("rotas")
+}
+
+model ParadaRota {
+  id              Int    @id @default(autoincrement())
+  rotaId          Int    @map("rota_id")
+  ordem           Int
+  tipo            String
+  alunoId         Int?   @map("aluno_id")
+  escolaId        Int?   @map("escola_id")
+  horarioEstimado String @map("horario_estimado")
+  endereco        String
+
+  rota   Rota    @relation(fields: [rotaId], references: [id], onDelete: Cascade)
+  aluno  Aluno?  @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  escola Escola? @relation(fields: [escolaId], references: [id], onDelete: Cascade)
+
+  @@map("paradas_rota")
 }
 
 model AlunoRota {

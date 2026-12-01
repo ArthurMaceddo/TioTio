@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { prisma } from '../config/db';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { sincronizarNotificacoes } from '../services/notificacao.service';
+import { simularOcupacaoRota } from '../services/rotaOccupancy.service';
 
 const MESES_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const TIPOS_OPERACIONAIS = new Set(['oleo', 'licenciamento', 'vistoria', 'km', 'cnh']);
@@ -24,6 +25,13 @@ export async function getDashboard(req: AuthRequest, res: Response): Promise<voi
         include: {
           van: { select: { id: true, modelo: true, placa: true, quantidadeLugares: true } },
           alunos: { select: { alunoId: true } },
+          paradas: {
+            include: {
+              aluno: { select: { id: true, nome: true, escolaId: true } },
+              escola: { select: { id: true, nome: true } },
+            },
+            orderBy: [{ ordem: 'asc' }, { id: 'asc' }],
+          },
           _count: { select: { alunos: true } },
         },
         orderBy: { id: 'asc' },
@@ -89,7 +97,24 @@ export async function getDashboard(req: AuthRequest, res: Response): Promise<voi
     }
 
     // Ocupação da frota (alunos únicos alocados vs. capacidade total das vans)
-    const alunosAlocadosIds = new Set(rotas.flatMap((r) => r.alunos.map((a) => a.alunoId)));
+    const rotasSimuladas = rotas.map((r) => {
+      const sim = simularOcupacaoRota(r.paradas, r.van.quantidadeLugares);
+      const totalUnicos = sim.totalAlunosUnicos || r._count.alunos;
+      return {
+        id: r.id,
+        nome: r.nome,
+        turno: r.turno,
+        sentido: r.sentido,
+        alunosCount: totalUnicos,
+        ocupacaoPico: r.paradas.length > 0 ? sim.ocupacaoPico : r._count.alunos,
+        capacidadeVan: r.van.quantidadeLugares,
+      };
+    });
+
+    const alunosAlocadosIds = new Set<number>([
+      ...rotas.flatMap((r) => r.alunos.map((a) => a.alunoId)),
+      ...rotas.flatMap((r) => r.paradas.filter((p) => p.alunoId).map((p) => p.alunoId!)),
+    ]);
     const capacidadeTotalFrota = vans.reduce((acc, v) => acc + v.quantidadeLugares, 0);
 
     // Métricas financeiras do mês atual
@@ -166,13 +191,7 @@ export async function getDashboard(req: AuthRequest, res: Response): Promise<voi
       notificacoesRecentes: notificacoes.slice(0, 3),
       notificacoesOperacionais,
       notificacoesFinanceiras,
-      rotasHoje: rotas.map((r) => ({
-        id: r.id,
-        nome: r.nome,
-        turno: r.turno,
-        alunosCount: r._count.alunos,
-        capacidadeVan: r.van.quantidadeLugares,
-      })),
+      rotasHoje: rotasSimuladas,
     });
   } catch (err) {
     console.error(err);
