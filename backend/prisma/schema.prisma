@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Motorista {
+  id             Int      @id @default(autoincrement())
+  nome           String
+  cpf            String   @unique
+  dataNascimento DateTime @map("data_nascimento")
+  telefone       String
+  email          String   @unique
+  senhaHash      String   @map("senha_hash")
+  cnhValidade    DateTime @map("cnh_validade")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  vans         Van[]
+  escolas      Escola[]
+  alunos       Aluno[]
+  responsaveis ResponsavelContratante[]
+  rotas        Rota[]
+  contratos    Contrato[]
+  notificacoes Notificacao[]
+
+  @@map("motoristas")
+}
+
+model Van {
+  id                          Int       @id @default(autoincrement())
+  motoristaId                 Int       @map("motorista_id")
+  placa                       String    @unique
+  marca                       String
+  modelo                      String
+  ano                         Int
+  quantidadeLugares           Int       @map("quantidade_lugares")
+  valorFipe                   Float?    @map("valor_fipe")
+  kmAtual                     Int       @map("km_atual")
+  dataAtualizacaoKm           DateTime  @default(now()) @map("data_atualizacao_km")
+  dataUltimaTrocaOleo         DateTime? @map("data_ultima_troca_oleo")
+  kmUltimaTrocaOleo           Int?      @map("km_ultima_troca_oleo")
+  kmProximaTrocaOleo          Int       @map("km_proxima_troca_oleo")
+  dataUltimaVistoria          DateTime? @map("data_ultima_vistoria")
+  dataProximaVistoria         DateTime? @map("data_proxima_vistoria")
+  valorVistoria               Float?    @map("valor_vistoria")
+  ipvaIsento                  Boolean   @default(false) @map("ipva_isento")
+  dataVencimentoIpva          DateTime? @map("data_vencimento_ipva")
+  valorIpva                   Float?    @map("valor_ipva")
+  situacaoIpva                String    @map("situacao_ipva")
+  dataVencimentoLicenciamento DateTime  @map("data_vencimento_licenciamento")
+  valorLicenciamento          Float?    @map("valor_licenciamento")
+  situacaoLicenciamento       String    @map("situacao_licenciamento")
+
+  motorista Motorista  @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
+  rotas     Rota[]
+  gastos    GastoVan[]
+
+  @@map("vans")
+}
+
+model Escola {
+  id              Int      @id @default(autoincrement())
+  motoristaId     Int      @map("motorista_id")
+  nome            String
+  cep             String
+  logradouro      String
+  numero          String
+  complemento     String?
+  bairro          String
+  cidade          String
+  uf              String
+  horarioEntrada  String   @map("horario_entrada")
+  horarioSaida    String   @map("horario_saida")
+  turnosAtendidos String[] @map("turnos_atendidos")
+
+  motorista Motorista @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
+  alunos    Aluno[]
+
+  @@map("escolas")
+}
+
+model Aluno {
+  id             Int      @id @default(autoincrement())
+  motoristaId    Int      @map("motorista_id")
+  escolaId       Int      @map("escola_id")
+  nome           String
+  dataNascimento DateTime @map("data_nascimento")
+  endereco       String
+  status         String   @default("ativo")
+
+  motorista    Motorista          @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
+  escola       Escola             @relation(fields: [escolaId], references: [id], onDelete: Restrict)
+  responsaveis AlunoResponsavel[]
+  rotas        AlunoRota[]
+  contratos    Contrato[]
+
+  @@map("alunos")
+}
+
+model ResponsavelContratante {
+  id          Int     @id @default(autoincrement())
+  motoristaId Int     @map("motorista_id")
+  nome        String
+  cpf         String
+  telefone    String
+  email       String?
+  endereco    String
+
+  motorista Motorista          @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
+  alunos    AlunoResponsavel[]
+  contratos Contrato[]
+
+  @@map("responsaveis_contratantes")
+}
+
+model AlunoResponsavel {
+  alunoId              Int    @map("aluno_id")
+  responsavelId        Int    @map("responsavel_id")
+  tipoResponsabilidade String @map("tipo_responsabilidade")
+
+  aluno       Aluno                  @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  responsavel ResponsavelContratante @relation(fields: [responsavelId], references: [id], onDelete: Cascade)
+
+  @@id([alunoId, responsavelId])
+  @@map("aluno_responsavel")
+}
+
+model Rota {
+  id          Int    @id @default(autoincrement())
+  motoristaId Int    @map("motorista_id")
+  vanId       Int    @map("van_id")
+  nome        String
+  turno       String
+  kmEstimado  Float  @map("km_estimado")
+
+  motorista Motorista   @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
+  van       Van         @relation(fields: [vanId], references: [id], onDelete: Restrict)
+  alunos    AlunoRota[]
+  contratos Contrato[]
+
+  @@map("rotas")
+}
+
+model AlunoRota {
+  alunoId                 Int    @map("aluno_id")
+  rotaId                  Int    @map("rota_id")
+  ordemEmbarque           Int    @map("ordem_embarque")
+  horarioEmbarqueEstimado String @map("horario_embarque_estimado")
+  enderecoEmbarque        String @map("endereco_embarque")
+
+  aluno Aluno @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  rota  Rota  @relation(fields: [rotaId], references: [id], onDelete: Cascade)
+
+  @@id([alunoId, rotaId])
+  @@map("aluno_rota")
+}
+
+model Contrato {
+  id             Int       @id @default(autoincrement())
+  alunoId        Int       @map("aluno_id")
+  responsavelId  Int       @map("responsavel_id")
+  motoristaId    Int       @map("motorista_id")
+  rotaId         Int?      @map("rota_id")
+  semestre       String    @default("")
+  dataInicio     DateTime  @default(now()) @map("data_inicio")
+  dataFim        DateTime  @default(now()) @map("data_fim")
+  valorMensal    Float     @map("valor_mensal")
+  valorTotal     Float     @default(0) @map("valor_total")
+  dataCriacao    DateTime  @default(now()) @map("data_criacao")
+  status         String    @default("pendente")
+  linkAssinatura String?   @map("link_assinatura")
+  documentoUrl   String?   @map("documento_url")
+  apiExternaId   String?   @map("api_externa_id")
+  dataAssinatura DateTime? @map("data_assinatura")
+
+  aluno       Aluno                  @relation(fields: [alunoId], references: [id], onDelete: Cascade)
+  responsavel ResponsavelContratante @relation(fields: [responsavelId], references: [id], onDelete: Restrict)
+  motorista   Motorista              @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
+  rota        Rota?                  @relation(fields: [rotaId], references: [id], onDelete: SetNull)
+  pagamentos  Pagamento[]
+
+  @@map("contratos")
+}
+
+model GastoVan {
+  id           Int      @id @default(autoincrement())
+  vanId        Int      @map("van_id")
+  tipo         String
+  valor        Float
+  data         DateTime
+  descricao    String
+  kmRegistrado Int      @map("km_registrado")
+
+  van Van @relation(fields: [vanId], references: [id], onDelete: Cascade)
+
+  @@map("gastos_van")
+}
+
+model Pagamento {
+  id            Int       @id @default(autoincrement())
+  contratoId    Int       @map("contrato_id")
+  mesReferencia String    @map("mes_referencia")
+  valor         Float
+  status        String    @default("pendente")
+  dataPagamento DateTime? @map("data_pagamento")
+
+  contrato Contrato @relation(fields: [contratoId], references: [id], onDelete: Cascade)
+
+  @@unique([contratoId, mesReferencia])
+  @@map("pagamentos")
+}
+
+model Notificacao {
+  id          Int      @id @default(autoincrement())
+  motoristaId Int      @map("motorista_id")
+  chaveUnica  String?  @map("chave_unica")
+  tipo        String
+  mensagem    String
+  dataCriacao DateTime @default(now()) @map("data_criacao")
+  dataEnvio   DateTime @default(now()) @map("data_envio")
+  status      String   @default("nao_lida")
+
+  motorista Motorista @relation(fields: [motoristaId], references: [id], onDelete: Cascade)
+
+  @@unique([motoristaId, chaveUnica])
+  @@map("notificacoes")
+}
