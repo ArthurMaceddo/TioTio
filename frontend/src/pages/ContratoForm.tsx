@@ -10,6 +10,7 @@ import {
   StructuredAddressFields,
 } from '../components/StructuredAddressFields';
 import { formatCpf, formatCurrencyBrl, formatTelefone } from '../utils/formatters';
+import { IconTrash } from '../components/Icons';
 
 export interface ContratoRenovacaoState {
   renovacao?: {
@@ -106,6 +107,7 @@ export const ContratoForm: React.FC = () => {
   const [alunoAddress, setAlunoAddress] = useState<StructuredAddress>({ ...EMPTY_ADDRESS });
 
   const [arquivoPdf, setArquivoPdf] = useState<File | null>(null);
+  const [removendoPdf, setRemovendoPdf] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -141,10 +143,11 @@ export const ContratoForm: React.FC = () => {
           }
 
           const rotaDoContrato = c.rotaId ? rt.find((item) => item.id === c.rotaId) : undefined;
+          const paradaAtual = rotaDoContrato?.paradas?.find((p) => p.alunoId === c.alunoId);
           const alocacaoAtual = rotaDoContrato?.alunos.find((ar) => ar.alunoId === c.alunoId);
           const alunoAtual = a.find((al) => al.id === c.alunoId);
 
-          if (alocacaoAtual?.enderecoEmbarque) {
+          if (paradaAtual?.endereco || alocacaoAtual?.enderecoEmbarque) {
             setEnderecoEmbarqueManual(true);
           }
 
@@ -159,8 +162,8 @@ export const ContratoForm: React.FC = () => {
             semestre: c.semestre || sugerirSemestreIso(c.dataInicio ? c.dataInicio.slice(0, 10) : getTodayIso()),
             status: c.status,
             linkAssinatura: c.linkAssinatura || '',
-            horarioEmbarqueEstimado: alocacaoAtual?.horarioEmbarqueEstimado || '06:30',
-            enderecoEmbarque: alocacaoAtual?.enderecoEmbarque || alunoAtual?.endereco || '',
+            horarioEmbarqueEstimado: paradaAtual?.horarioEstimado || alocacaoAtual?.horarioEmbarqueEstimado || '06:30',
+            enderecoEmbarque: paradaAtual?.endereco || alocacaoAtual?.enderecoEmbarque || alunoAtual?.endereco || '',
           });
         }
 
@@ -237,9 +240,33 @@ export const ContratoForm: React.FC = () => {
     const alunoJaNaRota =
       alunoMode === 'existente' &&
       selectedAluno &&
-      selectedRota.alunos.some((ar) => ar.alunoId === selectedAluno.id);
-    return !alunoJaNaRota && selectedRota.alunos.length >= selectedRota.van.quantidadeLugares;
+      (selectedRota.paradas?.some((p) => p.alunoId === selectedAluno.id) ||
+        selectedRota.alunos.some((ar) => ar.alunoId === selectedAluno.id));
+    if (alunoJaNaRota) return false;
+    const paradas = selectedRota.paradas || [];
+    if (paradas.length === 0) {
+      return selectedRota.alunos.length >= selectedRota.van.quantidadeLugares;
+    }
+    const ocupacaoFinal = paradas[paradas.length - 1].ocupacaoAposParada;
+    return selectedRota.sentido === 'Volta'
+      ? selectedRota.ocupacaoPico >= selectedRota.van.quantidadeLugares
+      : ocupacaoFinal >= selectedRota.van.quantidadeLugares;
   }, [selectedRota, alunoMode, selectedAluno]);
+
+  async function handleRemoverDocumentoAtual() {
+    if (!isEditing || editandoId === null || !documentoAtualUrl) return;
+    if (!window.confirm('Tem certeza que deseja remover o PDF anexado a este contrato?')) return;
+    setErro('');
+    try {
+      setRemovendoPdf(true);
+      await apiFetch(`/contratos/${editandoId}/documento`, { method: 'DELETE' });
+      setDocumentoAtualUrl(null);
+    } catch (err: any) {
+      setErro(err?.message || 'Erro ao remover o PDF do contrato.');
+    } finally {
+      setRemovendoPdf(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -757,7 +784,7 @@ export const ContratoForm: React.FC = () => {
                 <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
                   {isEditing
                     ? 'O valor total do contrato é calculado automaticamente com base em 6 meses.'
-                    : 'Ao salvar, serão geradas automaticamente 6 mensalidades pendentes para o período.'}
+                    : 'Ao salvar, serão geradas automaticamente 6 mensalidades marcadas como pagas por padrão.'}
                 </div>
               </div>
 
@@ -789,7 +816,7 @@ export const ContratoForm: React.FC = () => {
                   <option value="">Sem rota vinculada</option>
                   {rotas.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.nome} ({r.turno} • {r.alunos.length}/{r.van.quantidadeLugares} vagas)
+                      {r.nome} ({r.turno} • Pico {r.ocupacaoPico ?? r.alunos.length}/{r.van.quantidadeLugares} vagas)
                     </option>
                   ))}
                 </select>
@@ -865,19 +892,43 @@ export const ContratoForm: React.FC = () => {
             )}
 
             <div className="form-group" style={{ marginBottom: 16 }}>
-              <label className="form-label">
-                Documento PDF (opcional)
-                {documentoAtualUrl && (
+              <label className="form-label">Documento PDF (opcional)</label>
+              {documentoAtualUrl && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--border)',
+                    background: 'var(--bright-snow)',
+                    marginBottom: 8,
+                  }}
+                >
                   <a
                     href={`${BASE_UPLOAD_URL}${documentoAtualUrl}`}
                     target="_blank"
                     rel="noreferrer"
-                    style={{ marginLeft: 10, fontSize: 12, fontWeight: 500 }}
+                    style={{ fontSize: 13, fontWeight: 600 }}
                   >
-                    Ver PDF atual ↗
+                    Abrir PDF ↗
                   </a>
-                )}
-              </label>
+                  {isEditing && editandoId !== null && (
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      disabled={removendoPdf}
+                      onClick={handleRemoverDocumentoAtual}
+                    >
+                      <IconTrash size={14} />
+                      <span>{removendoPdf ? 'Removendo...' : 'Remover PDF'}</span>
+                    </button>
+                  )}
+                </div>
+              )}
               <input
                 type="file"
                 accept="application/pdf"

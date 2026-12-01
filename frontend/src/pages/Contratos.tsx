@@ -4,6 +4,7 @@ import { apiFetch, BASE_UPLOAD_URL } from '../services/api';
 import { Contrato } from '../types';
 import { ContratoRenovacaoState } from './ContratoForm';
 import { formatCurrencyBrl } from '../utils/formatters';
+import { IconFileText, IconTrash } from '../components/Icons';
 
 function formatarDataUtc(iso?: string | null): string {
   if (!iso) return '—';
@@ -56,7 +57,7 @@ export const Contratos: React.FC = () => {
         body: JSON.stringify({
           mesReferencia: mesRef,
           valor: contratoSelecionado.valorMensal,
-          status: 'pendente',
+          status: 'pago',
         }),
       });
       carregar();
@@ -68,6 +69,20 @@ export const Contratos: React.FC = () => {
   async function togglePagamento(pagamentoId: number) {
     await apiFetch(`/pagamentos/${pagamentoId}/toggle`, { method: 'PATCH' });
     carregar();
+  }
+
+  async function handleRemoverDocumento(contrato: Contrato) {
+    if (!window.confirm(`Tem certeza que deseja remover o PDF anexado ao contrato de "${contrato.aluno.nome}"?`)) {
+      return;
+    }
+
+    try {
+      await apiFetch(`/contratos/${contrato.id}/documento`, { method: 'DELETE' });
+      mostrarFeedback('sucesso', `PDF do contrato de "${contrato.aluno.nome}" removido com sucesso.`);
+      carregar();
+    } catch (err: any) {
+      mostrarFeedback('erro', err?.message || 'Erro ao remover o PDF do contrato.');
+    }
   }
 
   async function handleExcluir(contrato: Contrato) {
@@ -155,53 +170,66 @@ export const Contratos: React.FC = () => {
             </button>
           </div>
 
-          <form onSubmit={lancarParcela} style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
+          <form onSubmit={lancarParcela} style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
             <input type="month" className="input-plain" style={{ width: 180 }} value={mesRef} onChange={(e) => setMesRef(e.target.value)} required />
             <button type="submit" className="btn btn-primary btn-sm">+ Gerar mensalidade</button>
           </form>
 
-          <table>
-            <thead>
-              <tr>
-                <th>Pago</th>
-                <th>Mês de referência</th>
-                <th>Valor</th>
-                <th>Status</th>
-                <th>Data do pagamento</th>
-              </tr>
-            </thead>
-            <tbody>
-              {contratoSelecionado.pagamentos.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    <input
-                      type="checkbox"
-                      checked={p.status === 'pago'}
-                      onChange={() => togglePagamento(p.id)}
-                      style={{ width: 18, height: 18, cursor: 'pointer' }}
-                    />
-                  </td>
-                  <td><strong>{p.mesReferencia}</strong></td>
-                  <td>{formatCurrencyBrl(p.valor)}</td>
-                  <td>
-                    <span className={`badge ${p.status === 'pago' ? 'badge-green' : 'badge-amber'}`}>
-                      {p.status}
-                    </span>
-                  </td>
-                  <td>
-                    {p.dataPagamento ? formatarDataUtc(p.dataPagamento) : '—'}
-                  </td>
+          <div className="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pago</th>
+                  <th>Mês de referência</th>
+                  <th>Valor</th>
+                  <th>Status</th>
+                  <th>Data do pagamento</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {contratoSelecionado.pagamentos.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={p.status === 'pago'}
+                        onChange={() => togglePagamento(p.id)}
+                        style={{ width: 20, height: 20, cursor: 'pointer' }}
+                      />
+                    </td>
+                    <td><strong>{p.mesReferencia}</strong></td>
+                    <td>{formatCurrencyBrl(p.valor)}</td>
+                    <td>
+                      <span className={`badge ${p.status === 'pago' ? 'badge-green' : p.status === 'atrasado' ? 'badge-red' : 'badge-amber'}`}>
+                        {p.status === 'pago' ? 'Pago' : p.status === 'atrasado' ? 'Atrasado' : 'Pendente'}
+                      </span>
+                    </td>
+                    <td>
+                      {p.dataPagamento ? formatarDataUtc(p.dataPagamento) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {/* Listagem de Contratos */}
       <div className="card table-container">
         {contratos.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)' }}>Nenhum contrato cadastrado ainda.</p>
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <IconFileText size={24} />
+            </div>
+            <div className="empty-state-title">Nenhum contrato cadastrado</div>
+            <div className="empty-state-desc">
+              Crie um contrato semestral para gerar automaticamente as 6 parcelas mensais e acompanhar pagamentos.
+            </div>
+            <Link to="/contratos/novo" className="btn btn-primary">
+              + Novo contrato
+            </Link>
+          </div>
         ) : (
           <table>
             <thead>
@@ -212,7 +240,7 @@ export const Contratos: React.FC = () => {
                 <th>Valor Total (6 meses)</th>
                 <th>Status</th>
                 <th>Documento / Link</th>
-                <th>Ações</th>
+                <th style={{ textAlign: 'right' }}>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -248,20 +276,33 @@ export const Contratos: React.FC = () => {
                       </select>
                     </td>
                     <td style={{ fontSize: 13 }}>
-                      {c.documentoUrl && (
-                        <a href={`${BASE_UPLOAD_URL}${c.documentoUrl}`} target="_blank" rel="noreferrer" style={{ marginRight: 10 }}>
-                          Abrir PDF ↗
-                        </a>
-                      )}
-                      {c.linkAssinatura && (
-                        <a href={c.linkAssinatura} target="_blank" rel="noreferrer">
-                          Link assinatura ↗
-                        </a>
-                      )}
-                      {!c.documentoUrl && !c.linkAssinatura && '—'}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        {c.documentoUrl && (
+                          <>
+                            <a href={`${BASE_UPLOAD_URL}${c.documentoUrl}`} target="_blank" rel="noreferrer">
+                              Abrir PDF ↗
+                            </a>
+                            <button
+                              type="button"
+                              className="icon-btn icon-btn-danger"
+                              title="Remover PDF"
+                              aria-label={`Remover PDF do contrato de ${c.aluno.nome}`}
+                              onClick={() => handleRemoverDocumento(c)}
+                            >
+                              <IconTrash size={15} />
+                            </button>
+                          </>
+                        )}
+                        {c.linkAssinatura && (
+                          <a href={c.linkAssinatura} target="_blank" rel="noreferrer">
+                            Link assinatura ↗
+                          </a>
+                        )}
+                        {!c.documentoUrl && !c.linkAssinatura && '—'}
+                      </div>
                     </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <td style={{ textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                         <button className="btn btn-blue btn-sm" onClick={() => setContratoSelecionado(c)}>
                           Parcelas ({c.pagamentos.length})
                         </button>

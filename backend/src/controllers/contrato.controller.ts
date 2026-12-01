@@ -1,7 +1,25 @@
+import fs from 'fs';
+import path from 'path';
 import { Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../config/db';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { limparDigitos } from '../utils/validators';
+import { simularOcupacaoRota } from '../services/rotaOccupancy.service';
+
+async function removerArquivoPdf(documentoUrl?: string | null): Promise<void> {
+  if (!documentoUrl) return;
+  const filename = path.basename(documentoUrl);
+  if (!filename) return;
+  const filePath = path.resolve(__dirname, '../../uploads', filename);
+  try {
+    await fs.promises.unlink(filePath);
+  } catch (err: any) {
+    if (err?.code !== 'ENOENT') {
+      console.error('Erro ao remover arquivo PDF:', err);
+    }
+  }
+}
 
 class HttpError extends Error {
   statusCode: number;
@@ -90,6 +108,129 @@ function gerarMesesSemestre(dataInicio: Date): string[] {
   }
 
   return meses;
+}
+
+async function vincularAlunoNaRotaEmTransacao(
+  tx: Prisma.TransactionClient,
+  motoristaId: number,
+  rotaId: number,
+  alunoId: number,
+  horarioEmbarqueEstimado?: unknown,
+  enderecoEmbarque?: unknown,
+  atualizarCamposExistentes = true,
+): Promise<number> {
+  const rota = await tx.rota.findFirst({
+    where: { id: rotaId, motoristaId },
+    include: {
+      van: true,
+      paradas: {
+        include: {
+          aluno: { select: { id: true, nome: true, escolaId: true } },
+          escola: { select: { id: true, nome: true } },
+        },
+        orderBy: [{ ordem: 'asc' }, { id: 'asc' }],
+      },
+    },
+  });
+  if (!rota) {
+    throw new HttpError(404, 'Rota não encontrada.');
+  }
+
+  const aluno = await tx.aluno.findFirst({
+    where: { id: alunoId, motoristaId },
+    select: { id: true, nome: true, escolaId: true, endereco: true },
+  });
+  if (!aluno) {
+    throw new HttpError(404, 'Aluno não encontrado.');
+  }
+
+  const paradaExistente = rota.paradas.find((p) => p.alunoId === alunoId);
+  const horarioFinal =
+    typeof horarioEmbarqueEstimado === 'string' && horarioEmbarqueEstimado.trim()
+      ? horarioEmbarqueEstimado.trim()
+      : '06:30';
+  const enderecoFinal =
+    typeof enderecoEmbarque === 'string' && enderecoEmbarque.trim()
+      ? enderecoEmbarque.trim()
+      : aluno.endereco;
+
+  if (!paradaExistente) {
+    const proximaOrdem = rota.paradas.length + 1;
+    const tipoStop = rota.sentido === 'Volta' ? 'desembarque_aluno' : 'embarque_aluno';
+
+    const simuladas = [
+      ...rota.paradas,
+      {
+        id: Number.MAX_SAFE_INTEGER,
+        ordem: proximaOrdem,
+        tipo: tipoStop,
+        alunoId: aluno.id,
+        escolaId: null,
+        aluno: { id: aluno.id, nome: aluno.nome, escolaId: aluno.escolaId },
+        escola: null,
+      },
+    ];
+
+    const sim = simularOcupacaoRota(simuladas, rota.van.quantidadeLugares);
+    if (sim.paradaExcedida) {
+      throw new HttpError(
+        400,
+        `Capacidade máxima do veículo atingida (${rota.van.quantidadeLugares} lugares) na parada #${sim.paradaExcedida.ordem} (${sim.paradaExcedida.descricao}).`,
+      );
+    }
+
+    await tx.paradaRota.create({
+      data: {
+        rotaId: rota.id,
+        ordem: proximaOrdem,
+        tipo: tipoStop,
+        alunoId: aluno.id,
+        escolaId: null,
+        horarioEstimado: horarioFinal,
+        endereco: enderecoFinal,
+      },
+    });
+
+    await tx.alunoRota.upsert({
+      where: { alunoId_rotaId: { alunoId: aluno.id, rotaId: rota.id } },
+      update: {
+        ordemEmbarque: proximaOrdem,
+        horarioEmbarqueEstimado: horarioFinal,
+        enderecoEmbarque: enderecoFinal,
+      },
+      create: {
+        alunoId: aluno.id,
+        rotaId: rota.id,
+        ordemEmbarque: proximaOrdem,
+        horarioEmbarqueEstimado: horarioFinal,
+        enderecoEmbarque: enderecoFinal,
+      },
+    });
+  } else if (atualizarCamposExistentes) {
+    await tx.paradaRota.update({
+      where: { id: paradaExistente.id },
+      data: {
+        ...(horarioEmbarqueEstimado !== undefined ? { horarioEstimado: horarioFinal } : {}),
+        ...(enderecoEmbarque !== undefined ? { endereco: enderecoFinal } : {}),
+      },
+    });
+    await tx.alunoRota.upsert({
+      where: { alunoId_rotaId: { alunoId: aluno.id, rotaId: rota.id } },
+      update: {
+        ...(horarioEmbarqueEstimado !== undefined ? { horarioEmbarqueEstimado: horarioFinal } : {}),
+        ...(enderecoEmbarque !== undefined ? { enderecoEmbarque: enderecoFinal } : {}),
+      },
+      create: {
+        alunoId: aluno.id,
+        rotaId: rota.id,
+        ordemEmbarque: paradaExistente.ordem,
+        horarioEmbarqueEstimado: horarioFinal,
+        enderecoEmbarque: enderecoFinal,
+      },
+    });
+  }
+
+  return rota.id;
 }
 
 export async function listarContratos(req: AuthRequest, res: Response): Promise<void> {
@@ -279,53 +420,15 @@ export async function criarContrato(req: AuthRequest, res: Response): Promise<vo
 
       let finalRotaId: number | null = null;
       if (rotaId) {
-        const rota = await tx.rota.findFirst({
-          where: { id: Number(rotaId), motoristaId },
-          include: { van: true, alunos: true },
-        });
-        if (!rota) {
-          throw new HttpError(404, 'Rota não encontrada.');
-        }
-
-        const jaNaRota = rota.alunos.some((a) => a.alunoId === finalAlunoId);
-        if (!jaNaRota && rota.alunos.length >= rota.van.quantidadeLugares) {
-          throw new HttpError(
-            400,
-            `Capacidade máxima do veículo atingida (${rota.van.quantidadeLugares} lugares).`,
-          );
-        }
-
-        const proximaOrdem = Math.max(0, ...rota.alunos.map((a) => a.ordemEmbarque)) + 1;
-        const horarioFinal =
-          typeof horarioEmbarqueEstimado === 'string' && horarioEmbarqueEstimado.trim()
-            ? horarioEmbarqueEstimado.trim()
-            : '06:30';
-        const enderecoFinal =
-          typeof enderecoEmbarque === 'string' && enderecoEmbarque.trim()
-            ? enderecoEmbarque.trim()
-            : finalAlunoEndereco;
-
-        await tx.alunoRota.upsert({
-          where: {
-            alunoId_rotaId: {
-              alunoId: finalAlunoId,
-              rotaId: rota.id,
-            },
-          },
-          update: {
-            horarioEmbarqueEstimado: horarioFinal,
-            enderecoEmbarque: enderecoFinal,
-          },
-          create: {
-            alunoId: finalAlunoId,
-            rotaId: rota.id,
-            ordemEmbarque: proximaOrdem,
-            horarioEmbarqueEstimado: horarioFinal,
-            enderecoEmbarque: enderecoFinal,
-          },
-        });
-
-        finalRotaId = rota.id;
+        finalRotaId = await vincularAlunoNaRotaEmTransacao(
+          tx,
+          motoristaId,
+          Number(rotaId),
+          finalAlunoId,
+          horarioEmbarqueEstimado,
+          enderecoEmbarque || finalAlunoEndereco,
+          true,
+        );
       }
 
       const contratoCriado = await tx.contrato.create({
@@ -356,7 +459,8 @@ export async function criarContrato(req: AuthRequest, res: Response): Promise<vo
           contratoId: contratoCriado.id,
           mesReferencia,
           valor: valorMensalNum,
-          status: 'pendente',
+          status: 'pago',
+          dataPagamento: dataInicioDate,
         })),
       });
 
@@ -403,8 +507,15 @@ export async function atualizarContrato(req: AuthRequest, res: Response): Promis
     dataFim,
     horarioEmbarqueEstimado,
     enderecoEmbarque,
+    removerDocumento,
   } = req.body;
-  const documentoUrl = req.file ? `/uploads/${req.file.filename}` : existente.documentoUrl;
+  const deveRemoverDocumento = removerDocumento === 'true' || removerDocumento === true;
+  const documentoAnteriorUrl = existente.documentoUrl;
+  const documentoUrl = req.file
+    ? `/uploads/${req.file.filename}`
+    : deveRemoverDocumento
+      ? null
+      : existente.documentoUrl;
 
   const novoValorMensal = valorMensal ? Number(valorMensal) : existente.valorMensal;
   if (Number.isNaN(novoValorMensal) || novoValorMensal <= 0) {
@@ -430,54 +541,15 @@ export async function atualizarContrato(req: AuthRequest, res: Response): Promis
   try {
     const atualizado = await prisma.$transaction(async (tx) => {
       if (finalRotaId && (rotaId !== undefined || horarioEmbarqueEstimado !== undefined || enderecoEmbarque !== undefined)) {
-        const rota = await tx.rota.findFirst({
-          where: { id: finalRotaId, motoristaId },
-          include: { van: true, alunos: true },
-        });
-        if (!rota) {
-          throw new HttpError(404, 'Rota não encontrada.');
-        }
-
-        const jaNaRota = rota.alunos.some((a) => a.alunoId === finalAlunoId);
-        if (!jaNaRota && rota.alunos.length >= rota.van.quantidadeLugares) {
-          throw new HttpError(
-            400,
-            `Capacidade máxima do veículo atingida (${rota.van.quantidadeLugares} lugares).`,
-          );
-        }
-
-        const aluno = await tx.aluno.findFirst({
-          where: { id: finalAlunoId, motoristaId },
-          select: { endereco: true },
-        });
-        if (!aluno) {
-          throw new HttpError(404, 'Aluno não encontrado.');
-        }
-
-        const proximaOrdem = Math.max(0, ...rota.alunos.map((a) => a.ordemEmbarque)) + 1;
-        const horarioFinal =
-          typeof horarioEmbarqueEstimado === 'string' && horarioEmbarqueEstimado.trim()
-            ? horarioEmbarqueEstimado.trim()
-            : '06:30';
-        const enderecoFinal =
-          typeof enderecoEmbarque === 'string' && enderecoEmbarque.trim()
-            ? enderecoEmbarque.trim()
-            : aluno.endereco;
-
-        await tx.alunoRota.upsert({
-          where: { alunoId_rotaId: { alunoId: finalAlunoId, rotaId: rota.id } },
-          update: {
-            ...(horarioEmbarqueEstimado !== undefined ? { horarioEmbarqueEstimado: horarioFinal } : {}),
-            ...(enderecoEmbarque !== undefined ? { enderecoEmbarque: enderecoFinal } : {}),
-          },
-          create: {
-            alunoId: finalAlunoId,
-            rotaId: rota.id,
-            ordemEmbarque: proximaOrdem,
-            horarioEmbarqueEstimado: horarioFinal,
-            enderecoEmbarque: enderecoFinal,
-          },
-        });
+        await vincularAlunoNaRotaEmTransacao(
+          tx,
+          motoristaId,
+          finalRotaId,
+          finalAlunoId,
+          horarioEmbarqueEstimado,
+          enderecoEmbarque,
+          true,
+        );
       }
 
       return tx.contrato.update({
@@ -510,6 +582,10 @@ export async function atualizarContrato(req: AuthRequest, res: Response): Promis
       });
     });
 
+    if ((req.file || deveRemoverDocumento) && documentoAnteriorUrl && documentoAnteriorUrl !== documentoUrl) {
+      await removerArquivoPdf(documentoAnteriorUrl);
+    }
+
     res.json(atualizado);
   } catch (err) {
     if (err instanceof HttpError) {
@@ -520,6 +596,30 @@ export async function atualizarContrato(req: AuthRequest, res: Response): Promis
   }
 }
 
+export async function removerDocumentoContrato(req: AuthRequest, res: Response): Promise<void> {
+  const id = Number(req.params.id);
+  const existente = await prisma.contrato.findFirst({ where: { id, motoristaId: req.motoristaId! } });
+  if (!existente) {
+    res.status(404).json({ error: 'Contrato não encontrado.' });
+    return;
+  }
+
+  await removerArquivoPdf(existente.documentoUrl);
+
+  const atualizado = await prisma.contrato.update({
+    where: { id },
+    data: { documentoUrl: null },
+    include: {
+      aluno: true,
+      responsavel: true,
+      rota: true,
+      pagamentos: { orderBy: { mesReferencia: 'asc' } },
+    },
+  });
+
+  res.json(atualizado);
+}
+
 export async function excluirContrato(req: AuthRequest, res: Response): Promise<void> {
   const id = Number(req.params.id);
   const existente = await prisma.contrato.findFirst({ where: { id, motoristaId: req.motoristaId! } });
@@ -528,6 +628,7 @@ export async function excluirContrato(req: AuthRequest, res: Response): Promise<
     return;
   }
   await prisma.contrato.delete({ where: { id } });
+  await removerArquivoPdf(existente.documentoUrl);
   res.status(204).send();
 }
 
@@ -543,14 +644,16 @@ export async function criarPagamento(req: AuthRequest, res: Response): Promise<v
     return;
   }
 
+  const statusFinal = status || 'pago';
+
   try {
     const pagamento = await prisma.pagamento.create({
       data: {
         contratoId,
         mesReferencia,
         valor: Number(valor || contrato.valorMensal),
-        status: status || 'pendente',
-        dataPagamento: status === 'pago' ? new Date() : null,
+        status: statusFinal,
+        dataPagamento: statusFinal === 'pago' ? new Date() : null,
       },
     });
     res.status(201).json(pagamento);
