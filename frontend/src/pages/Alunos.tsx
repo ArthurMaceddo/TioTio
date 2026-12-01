@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../services/api';
 import { Aluno, Responsavel } from '../types';
+import { IconUsers } from '../components/Icons';
 
 export const Alunos: React.FC = () => {
   const [alunos, setAlunos] = useState<Aluno[]>([]);
@@ -114,7 +115,18 @@ export const Alunos: React.FC = () => {
 
       <div className="card table-container">
         {alunos.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)' }}>Nenhum aluno cadastrado ainda.</p>
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <IconUsers size={24} />
+            </div>
+            <div className="empty-state-title">Nenhum aluno cadastrado</div>
+            <div className="empty-state-desc">
+              Cadastre os estudantes atendidos pela van e vincule suas respectivas escolas e responsáveis.
+            </div>
+            <Link to="/alunos/novo" className="btn btn-primary">
+              + Novo aluno
+            </Link>
+          </div>
         ) : (
           <table>
             <thead>
@@ -124,7 +136,7 @@ export const Alunos: React.FC = () => {
                 <th>Endereço</th>
                 <th>Responsáveis</th>
                 <th>Status</th>
-                <th>Ações</th>
+                <th style={{ textAlign: 'right' }}>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -135,7 +147,7 @@ export const Alunos: React.FC = () => {
                   <td>{a.endereco}</td>
                   <td>
                     {a.responsaveis?.map((r) => (
-                      <div key={r.responsavelId} style={{ fontSize: 12 }}>
+                      <div key={r.responsavelId} style={{ fontSize: 12, marginBottom: 2 }}>
                         {r.responsavel.nome} <span className="badge badge-blue">{r.tipoResponsabilidade}</span>
                       </div>
                     ))}
@@ -149,10 +161,10 @@ export const Alunos: React.FC = () => {
                   </td>
                   <td>
                     <span className={`badge ${a.status === 'ativo' ? 'badge-green' : 'badge-red'}`}>
-                      {a.status}
+                      {a.status === 'ativo' ? 'Ativo' : 'Inativo'}
                     </span>
                   </td>
-                  <td>
+                  <td style={{ textAlign: 'right' }}>
                     <button className="btn btn-secondary btn-sm" onClick={() => alternarStatus(a)}>
                       {a.status === 'ativo' ? 'Inativar' : 'Ativar'}
                     </button>

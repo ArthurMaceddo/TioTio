@@ -108,10 +108,10 @@ export const EscolaCombobox: React.FC<Props> = ({
             left: 0,
             right: 0,
             zIndex: 999,
-            background: 'var(--white, #fff)',
-            border: '1px solid var(--border, #e2e8f0)',
-            borderRadius: 'var(--radius-md, 8px)',
-            boxShadow: '0 4px 16px rgba(0,0,0,0.10)',
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-md)',
+            boxShadow: 'var(--shadow-md)',
             maxHeight: 288,
             overflowY: 'auto',
           }}
@@ -126,11 +126,11 @@ export const EscolaCombobox: React.FC<Props> = ({
                 cursor: 'pointer',
                 borderBottom:
                   idx < suggestions.length - 1
-                    ? '1px solid var(--border, #e2e8f0)'
+                    ? '1px solid var(--border)'
                     : 'none',
                 background:
                   idx === activeIdx
-                    ? 'var(--surface, #f8fafc)'
+                    ? 'var(--bright-snow)'
                     : 'transparent',
                 transition: 'background 0.1s',
               }}
@@ -140,7 +140,7 @@ export const EscolaCombobox: React.FC<Props> = ({
                 style={{
                   fontWeight: 600,
                   fontSize: 14,
-                  color: 'var(--text, #1e293b)',
+                  color: 'var(--prussian-blue)',
                   marginBottom: 2,
                 }}
               >
@@ -152,7 +152,7 @@ export const EscolaCombobox: React.FC<Props> = ({
                   alignItems: 'center',
                   gap: 6,
                   fontSize: 12,
-                  color: 'var(--muted, #64748b)',
+                  color: 'var(--text-muted)',
                 }}
               >
                 <span className={`badge ${REDE_COLORS[escola.rede]}`}>

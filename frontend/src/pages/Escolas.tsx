@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../services/api';
 import { Escola } from '../types';
+import { IconEdit, IconSchool, IconTrash } from '../components/Icons';
 
 export const Escolas: React.FC = () => {
   const [escolas, setEscolas] = useState<Escola[]>([]);
@@ -74,7 +75,18 @@ export const Escolas: React.FC = () => {
 
       <div className="card table-container">
         {escolas.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)' }}>Nenhuma escola cadastrada ainda.</p>
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <IconSchool size={24} />
+            </div>
+            <div className="empty-state-title">Nenhuma escola cadastrada</div>
+            <div className="empty-state-desc">
+              Cadastre as instituições de ensino atendidas para vincular alunos e organizar horários.
+            </div>
+            <Link to="/escolas/novo" className="btn btn-primary">
+              + Nova escola
+            </Link>
+          </div>
         ) : (
           <table>
             <thead>
@@ -98,48 +110,25 @@ export const Escolas: React.FC = () => {
                     <td>{esc.turnosAtendidos.join(', ') || '—'}</td>
                     <td><span className="badge badge-blue">{alunosCount}</span></td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <Link
-                        to={`/escolas/${esc.id}/editar`}
-                        title="Editar escola"
-                        style={{
-                          display: 'inline-block',
-                          padding: '6px 8px',
-                          borderRadius: 'var(--radius-md, 6px)',
-                          color: 'var(--text-muted, #64748b)',
-                          transition: 'color 0.15s, background 0.15s',
-                          fontSize: 16,
-                        }}
-                      >
-                        ✏️
-                      </Link>
-                      <button
-                        type="button"
-                        title={alunosCount > 0 ? 'Escola possui alunos vinculados' : 'Excluir escola'}
-                        onClick={() => handleExcluir(esc)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          cursor: alunosCount > 0 ? 'not-allowed' : 'pointer',
-                          padding: '6px 8px',
-                          borderRadius: 'var(--radius-md, 6px)',
-                          color: 'var(--text-muted, #64748b)',
-                          transition: 'color 0.15s, background 0.15s',
-                          fontSize: 16,
-                          opacity: alunosCount > 0 ? 0.5 : 1,
-                        }}
-                        onMouseEnter={(e) => {
-                          if (alunosCount === 0) {
-                            e.currentTarget.style.color = '#dc2626';
-                            e.currentTarget.style.background = 'rgba(220,38,38,0.08)';
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.color = 'var(--text-muted, #64748b)';
-                          e.currentTarget.style.background = 'none';
-                        }}
-                      >
-                        🗑️
-                      </button>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        <Link
+                          to={`/escolas/${esc.id}/editar`}
+                          title="Editar escola"
+                          aria-label={`Editar escola ${esc.nome}`}
+                          className="icon-btn"
+                        >
+                          <IconEdit size={16} />
+                        </Link>
+                        <button
+                          type="button"
+                          title={alunosCount > 0 ? 'Escola possui alunos vinculados' : 'Excluir escola'}
+                          aria-label={`Excluir escola ${esc.nome}`}
+                          onClick={() => handleExcluir(esc)}
+                          className={`icon-btn icon-btn-danger ${alunosCount > 0 ? 'is-disabled' : ''}`}
+                        >
+                          <IconTrash size={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

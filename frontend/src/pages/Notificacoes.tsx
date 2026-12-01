@@ -43,7 +43,7 @@ export const Notificacoes: React.FC = () => {
           <p className="page-subtitle">Vencimentos de IPVA, licenciamento, vistoria, troca de óleo, CNH e pendências.</p>
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {permissaoBrowser !== 'granted' && permissaoBrowser !== 'unsupported' && (
             <button className="btn btn-outline-amber" onClick={ativarNotificacoesNavegador}>
               Ativar alertas no navegador
@@ -67,10 +67,12 @@ export const Notificacoes: React.FC = () => {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 12,
                   padding: '14px 16px',
                   borderRadius: 'var(--radius-md)',
                   border: '1px solid var(--border)',
-                  background: n.status === 'nao_lida' ? '#FFFBEB' : '#FFFFFF',
+                  background: n.status === 'nao_lida' ? 'var(--amber-soft)' : 'var(--surface)',
                 }}
               >
                 <div>

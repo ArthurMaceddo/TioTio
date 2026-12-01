@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../services/api';
 import { GastoVan } from '../types';
+import { IconWallet } from '../components/Icons';
 
 export const Gastos: React.FC = () => {
   const [gastos, setGastos] = useState<GastoVan[]>([]);
@@ -33,7 +34,18 @@ export const Gastos: React.FC = () => {
 
       <div className="card table-container">
         {gastos.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)' }}>Nenhum gasto registrado ainda.</p>
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <IconWallet size={24} />
+            </div>
+            <div className="empty-state-title">Nenhum gasto registrado</div>
+            <div className="empty-state-desc">
+              Lance abastecimentos e manutenções da van para acompanhar custos mensais no painel financeiro.
+            </div>
+            <Link to="/gastos/novo" className="btn btn-primary">
+              + Novo gasto
+            </Link>
+          </div>
         ) : (
           <table>
             <thead>
@@ -44,7 +56,7 @@ export const Gastos: React.FC = () => {
                 <th>Descrição</th>
                 <th>KM</th>
                 <th>Valor</th>
-                <th></th>
+                <th style={{ textAlign: 'right' }}>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -60,7 +72,7 @@ export const Gastos: React.FC = () => {
                   <td>{g.descricao || '—'}</td>
                   <td>{g.kmRegistrado.toLocaleString('pt-BR')} km</td>
                   <td><strong>{g.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong></td>
-                  <td>
+                  <td style={{ textAlign: 'right' }}>
                     <button className="btn btn-danger btn-sm" onClick={() => excluir(g.id)}>Excluir</button>
                   </td>
                 </tr>

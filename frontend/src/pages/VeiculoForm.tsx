@@ -219,11 +219,9 @@ export const VeiculoForm: React.FC = () => {
       {carregando ? (
         <div className="card">Carregando dados do veículo...</div>
       ) : (
-        <form className="card" onSubmit={handleSalvar} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <h3 style={{ fontSize: 16 }}>{isEditing ? 'Dados do veículo' : 'Cadastrar novo veículo'}</h3>
-
-          <div>
-            <h4 style={{ fontSize: 14, marginBottom: 10, color: 'var(--text-muted)' }}>Identificação</h4>
+        <form className="card" onSubmit={handleSalvar} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div className="form-section">
+            <h4 className="form-section-title">Identificação</h4>
             <VehicleIdentificationFields
               values={form}
               onChange={updateFormFields}
@@ -231,8 +229,8 @@ export const VeiculoForm: React.FC = () => {
             />
           </div>
 
-          <div>
-            <h4 style={{ fontSize: 14, marginBottom: 10, color: 'var(--text-muted)' }}>Manutenção</h4>
+          <div className="form-section">
+            <h4 className="form-section-title">Manutenção</h4>
             <VehicleMaintenanceFields
               values={form}
               onChange={updateFormFields}
@@ -240,8 +238,8 @@ export const VeiculoForm: React.FC = () => {
             />
           </div>
 
-          <div>
-            <h4 style={{ fontSize: 14, marginBottom: 10, color: 'var(--text-muted)' }}>Vistorias e Documentação</h4>
+          <div className="form-section">
+            <h4 className="form-section-title">Vistorias e Documentação</h4>
             <VehicleDocsFields
               values={form}
               onChange={updateFormFields}

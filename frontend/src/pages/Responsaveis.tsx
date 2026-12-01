@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { apiFetch } from '../services/api';
 import { Responsavel } from '../types';
 import { formatCpf, formatTelefone } from '../utils/formatters';
+import { IconGuardian } from '../components/Icons';
 
 export const Responsaveis: React.FC = () => {
   const [lista, setLista] = useState<Responsavel[]>([]);
@@ -67,7 +68,18 @@ export const Responsaveis: React.FC = () => {
 
       <div className="card table-container">
         {lista.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)' }}>Nenhum responsável cadastrado ainda.</p>
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <IconGuardian size={24} />
+            </div>
+            <div className="empty-state-title">Nenhum responsável cadastrado</div>
+            <div className="empty-state-desc">
+              Cadastre os pais e responsáveis financeiros para vincular aos alunos e gerar contratos.
+            </div>
+            <Link to="/responsaveis/novo" className="btn btn-primary">
+              + Novo responsável
+            </Link>
+          </div>
         ) : (
           <table>
             <thead>

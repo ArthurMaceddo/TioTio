@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../services/api';
 import { Van } from '../types';
+import { IconVan } from '../components/Icons';
 
 export const Veiculos: React.FC = () => {
   const [vans, setVans] = useState<Van[]>([]);
@@ -46,8 +47,19 @@ export const Veiculos: React.FC = () => {
       {erro && <div className="alert-error">{erro}</div>}
 
       {vans.length === 0 ? (
-        <div className="card" style={{ color: 'var(--text-muted)' }}>
-          Nenhum veículo cadastrado ainda.
+        <div className="card">
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <IconVan size={24} />
+            </div>
+            <div className="empty-state-title">Nenhum veículo cadastrado</div>
+            <div className="empty-state-desc">
+              Adicione sua van escolar para acompanhar quilometragem, troca de óleo, IPVA e licenciamento.
+            </div>
+            <Link to="/veiculos/novo" className="btn btn-primary">
+              + Novo veículo
+            </Link>
+          </div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -59,11 +71,10 @@ export const Veiculos: React.FC = () => {
                   <span className="badge badge-blue" style={{ marginTop: 4 }}>{v.placa} • {v.quantidadeLugares} lugares</span>
                 </div>
 
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <div className="vehicle-card-actions">
                   <input
                     type="number"
-                    className="input-plain"
-                    style={{ width: 150, height: 38 }}
+                    className="input-plain vehicle-km-input"
                     placeholder={`Atual: ${v.kmAtual} km`}
                     value={kmInputs[v.id] || ''}
                     onChange={(e) => setKmInputs({ ...kmInputs, [v.id]: e.target.value })}
@@ -77,7 +88,7 @@ export const Veiculos: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid-4" style={{ fontSize: 13 }}>
+              <div className="grid-4 tabular-nums" style={{ fontSize: 13 }}>
                 <div>
                   <div style={{ color: 'var(--text-muted)' }}>KM Atual</div>
                   <strong>{v.kmAtual.toLocaleString('pt-BR')} km</strong>

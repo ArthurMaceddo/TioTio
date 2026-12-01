@@ -153,7 +153,7 @@ export const VehicleMaintenanceFields: React.FC<VehicleMaintenanceFieldsProps> =
                 oilStatus.tone === 'overdue'
                   ? 'var(--red-text)'
                   : oilStatus.tone === 'warning'
-                    ? '#B45309'
+                    ? 'var(--amber-text)'
                     : 'var(--text-muted)',
             }}
           >

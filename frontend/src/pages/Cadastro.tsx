@@ -7,6 +7,7 @@ import { VehicleIdentificationFields } from '../components/VehicleIdentification
 import { VehicleMaintenanceFields } from '../components/VehicleMaintenanceFields';
 import { VehicleDocsFields } from '../components/VehicleDocsFields';
 import { EscolaCombobox } from '../components/EscolaCombobox';
+import { IconCheck } from '../components/Icons';
 import { EscolaBase } from '../data/escolasIndaiatuba';
 import { buscarCep, formatCep } from '../utils/escolaSearch';
 import {
@@ -314,31 +315,32 @@ export const Cadastro: React.FC = () => {
     etapa === 1 ? 'Cadastro do motorista' : etapa === 2 ? 'Cadastro do veículo' : 'Cadastro de escola';
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bright-snow)', padding: '32px 20px' }}>
+    <div className="cadastro-wrapper">
       <div style={{ maxWidth: 880, margin: '0 auto' }}>
         {/* Cabeçalho */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <div style={{ width: 100 }} />
+        <div className="cadastro-header">
+          <div className="cadastro-spacer" />
           <div style={{ textAlign: 'center' }}>
-            <div style={{ color: '#D97706', fontSize: 12, fontWeight: 700 }}>{subtituloBreadcrumb}</div>
+            <div style={{ color: 'var(--amber-text)', fontSize: 12, fontWeight: 700 }}>{subtituloBreadcrumb}</div>
             <h1 style={{ fontSize: 28, fontWeight: 700, marginTop: 4 }}>{tituloTopo}</h1>
             <p style={{ fontSize: 14, color: 'var(--text-muted)' }}>
               Preencha os dados abaixo para configurar sua operação no TioTio.
             </p>
           </div>
-          <span className="badge badge-amber" style={{ background: '#FFF', border: '1px solid var(--border)' }}>
-            ● Etapa {etapa} de 3
+          <span className="badge badge-amber" style={{ background: 'var(--surface)', border: '1px solid var(--border)', flexShrink: 0 }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--golden-amber)' }} />
+            Etapa {etapa} de 3
           </span>
         </div>
 
-        <div className="card" style={{ padding: 32 }}>
+        <div className="card cadastro-card">
           {/* Barra de progresso 33% / 67% / 100% */}
           <div style={{ marginBottom: 26 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
               <span>Progresso do cadastro</span>
-              <span style={{ color: '#D97706' }}>{progresso}%</span>
+              <span style={{ color: 'var(--amber-text)' }}>{progresso}%</span>
             </div>
-            <div style={{ height: 6, background: '#E2E8F0', borderRadius: 999, overflow: 'hidden' }}>
+            <div style={{ height: 6, background: 'var(--border)', borderRadius: 999, overflow: 'hidden' }}>
               <div
                 style={{
                   width: `${progresso}%`,
@@ -465,31 +467,31 @@ export const Cadastro: React.FC = () => {
           {/* ETAPA 2: VEÍCULO */}
           {etapa === 2 && (
             <form onSubmit={avancarEtapa2} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div className="card" style={{ padding: 18 }}>
-                <h3 style={{ fontSize: 15, marginBottom: 12 }}>Identificação</h3>
+              <div className="form-section">
+                <h3 className="form-section-title">Identificação</h3>
                 <VehicleIdentificationFields
                   values={van}
                   onChange={updateVanFields}
                 />
               </div>
 
-              <div className="card" style={{ padding: 18 }}>
-                <h3 style={{ fontSize: 15, marginBottom: 12 }}>Manutenção</h3>
+              <div className="form-section">
+                <h3 className="form-section-title">Manutenção</h3>
                 <VehicleMaintenanceFields
                   values={van}
                   onChange={updateVanFields}
                 />
               </div>
 
-              <div className="card" style={{ padding: 18 }}>
-                <h3 style={{ fontSize: 15, marginBottom: 12 }}>Vistorias e Documentação</h3>
+              <div className="form-section">
+                <h3 className="form-section-title">Vistorias e Documentação</h3>
                 <VehicleDocsFields
                   values={van}
                   onChange={updateVanFields}
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setEtapa(1)}>Voltar</button>
                 <button type="submit" className="btn btn-primary">Continuar →</button>
               </div>
@@ -503,7 +505,8 @@ export const Cadastro: React.FC = () => {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {escolasSalvas.map((esc, idx) => (
                     <span key={idx} className="badge badge-green">
-                      ✓ {esc.nome} ({esc.cidade}/{esc.uf})
+                      <IconCheck size={13} />
+                      {esc.nome} ({esc.cidade}/{esc.uf})
                     </span>
                   ))}
                 </div>
@@ -523,7 +526,7 @@ export const Cadastro: React.FC = () => {
               <div className="grid-3">
                 <div className="form-group">
                   <label className="form-label">
-                    CEP{cepLoading && <span style={{ marginLeft: 6, fontSize: 12, color: 'var(--muted)' }}>Consultando...</span>}
+                    CEP{cepLoading && <span style={{ marginLeft: 6, fontSize: 12, color: 'var(--text-muted)' }}>Consultando...</span>}
                   </label>
                   <input className="input-plain" placeholder="00000-000" maxLength={9} value={escolaAtual.cep} onChange={(e) => handleEscolaCepChange(e.target.value)} required={escolasSalvas.length === 0} />
                 </div>
@@ -608,10 +611,17 @@ export const Cadastro: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, flexWrap: 'wrap', gap: 10 }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setEtapa(2)}>Voltar</button>
                 <button type="submit" className="btn btn-primary" disabled={enviando}>
-                  {enviando ? 'Criando conta...' : 'Concluir cadastro ✓'}
+                  {enviando ? (
+                    'Criando conta...'
+                  ) : (
+                    <>
+                      <span>Concluir cadastro</span>
+                      <IconCheck size={16} />
+                    </>
+                  )}
                 </button>
               </div>
             </form>
