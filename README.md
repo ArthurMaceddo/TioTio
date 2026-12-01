@@ -1,4 +1,24 @@
-# TioTio
-TioTio is a web system developed to assist school transport drivers in managing and controlling information related to their activities.
+# TioTio — Sistema de Gerenciamento para Transporte Escolar
 
-The system aims to centralize information about drivers, vehicles, students, guardians, schools, routes, contracts, expenses, payments, and notifications. By doing so, it seeks to facilitate the organization of information used in the driver's daily routine, as well as enable better tracking of costs, documents, and other responsibilities related to school transportation.
+## Estrutura
+- `backend/`: API REST em Node.js, Express, TypeScript, Prisma e PostgreSQL
+- `frontend/`: Aplicação web em React, Vite, TypeScript e React Router
+
+## Como executar
+
+### 1. Back-end
+```bash
+cd backend
+npm install
+cp .env.example .env
+# Edite DATABASE_URL no .env com suas credenciais do PostgreSQL
+npx prisma migrate dev --name init
+npm run dev
+```
+
+### 2. Front-end
+```bash
+cd frontend
+npm install
+npm run dev
+```
